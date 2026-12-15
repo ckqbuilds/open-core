@@ -15,3 +15,8 @@ CLAUDE.md
 # TypeScript incremental build cache
 *.tsbuildinfo
 .playwright-mcp/
+
+# Cloudflare / wrangler
+.wrangler/
+.dev.vars*
+!.dev.vars.example

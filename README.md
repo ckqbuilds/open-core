@@ -93,6 +93,54 @@ lives in [`src/data/outbreaks.ts`](src/data/outbreaks.ts) keyed by the FDA **ref
 number** and merged onto the live rows. If the JSON is missing, the app falls back to the
 curated outbreaks so nothing disappears.
 
+## Deploy to Cloudflare
+
+Production runs as one **Cloudflare Worker** ([`worker/index.mjs`](worker/index.mjs),
+config in [`wrangler.jsonc`](wrangler.jsonc)). It replaces the Node server and the Pi cron:
+
+- serves the built SPA from `dist/` (deep links fall back to `index.html`)
+- handles `/api/chat`, `/api/markets`, `/api/brand-owners` with the same `server/*.mjs` code
+- runs both scrapers on a **Cron Trigger every 6 hours** and stores the results in KV,
+  served at `/outbreaks.json` and `/fsis-recalls.json` (the FSIS copy in the build is the
+  fallback until the first run)
+
+### Option A: from your machine
+
+```bash
+npx wrangler login                 # once
+npm run deploy                     # build + wrangler deploy
+```
+
+The first deploy creates the `FEEDS` KV namespace and gives you a
+`opencore.<your-subdomain>.workers.dev` URL. `VITE_MAPBOX_TOKEN` is baked in at build
+time, so it must be in `.env.local` when you run `npm run deploy`.
+
+### Option B: auto-deploy on every push (no local tooling)
+
+Cloudflare dashboard → **Workers & Pages → Create → Import a repository** → pick this repo.
+Build command `npm run build`, deploy command `npx wrangler deploy`. Under
+**Settings → Build → Variables**, add `VITE_MAPBOX_TOKEN` (build-time).
+
+### Server-side config (both options)
+
+Set these on the Worker (dashboard **Settings → Variables and Secrets**, or
+`npx wrangler secret put NAME`). Each is optional; its feature hides or falls back without it.
+
+| Name | Type | Enables |
+|---|---|---|
+| `AI_BASE_URL`, `AI_MODEL` | text | AI chat (see presets in `.env.example`) |
+| `AI_API_KEY` | secret | AI chat provider key |
+| `USDA_API_KEY` | secret | USDA farmers markets |
+| `FDC_API_KEY` | secret | Brand owners (falls back to the rate-limited `DEMO_KEY`) |
+
+Note: local Ollama can't be reached from Cloudflare; use a hosted provider such as OpenRouter.
+
+Then add your Worker's URL (and any custom domain from **Settings → Domains & Routes**) to
+the Mapbox token's URL restrictions.
+
+To run the Worker locally: `npm run cf:dev` (put server-side vars in `.dev.vars`), and trigger
+the cron with `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=0+*/6+*+*+*"`.
+
 ## Stack
 
 Vite + React + TypeScript, Tailwind + shadcn-style components, D3 for the charts.

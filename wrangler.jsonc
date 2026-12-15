@@ -1,0 +1,30 @@
+// Cloudflare Workers config — see "Deploy to Cloudflare" in README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "opencore",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat puts vars + secrets on process.env, which server/*.mjs read.
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The built SPA. Unknown paths fall back to index.html for client routing;
+  // the Worker runs first only for the API and the scraped feeds.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/outbreaks.json", "/fsis-recalls.json"]
+  },
+
+  // Scraped feeds (outbreaks.json, fsis-recalls.json). Wrangler creates the
+  // namespace on first deploy and writes its id back here.
+  "kv_namespaces": [{ "binding": "FEEDS" }],
+
+  // Replaces the Pi cron: refresh the FDA + FSIS feeds every 6 hours.
+  "triggers": { "crons": ["0 */6 * * *"] },
+
+  // Keep AI_BASE_URL / AI_MODEL etc. set in the dashboard across deploys.
+  "keep_vars": true,
+
+  "observability": { "enabled": true }
+}

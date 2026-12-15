@@ -11,7 +11,9 @@
     "scrape": "node scripts/scrape-outbreaks.mjs",
     "scrape:fsis": "node scripts/scrape-fsis.mjs",
     "server": "node --env-file-if-exists=.env.local --env-file-if-exists=.env server/index.mjs",
-    "start": "npm run build && node --env-file-if-exists=.env.local --env-file-if-exists=.env server/index.mjs"
+    "start": "npm run build && node --env-file-if-exists=.env.local --env-file-if-exists=.env server/index.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "cf:dev": "npm run build && wrangler dev --test-scheduled"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
@@ -43,6 +45,7 @@
     "tailwindcss": "^4.3.3",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.7.3",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "wrangler": "^4.173.1"
   }
 }
